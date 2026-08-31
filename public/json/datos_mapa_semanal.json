@@ -1,0 +1,10 @@
+{
+  "fecha": "31/08/2026",
+  "paraguay": "Caudal: 2.126 m3/s\nEstado: Aguas medias bajas.",
+  "corrientes": "Caudal: 13.853 m3/s\nEstado: Aguas medias bajas.",
+  "yacyreta": "Afluente: 10.500 m3/s\nDescarga: 11.100 m3/s\nEstado: Aguas medias bajas.",
+  "salto_grande": "Entra: 6.809 m3/s\nSale: 7.273 m3/s\nEstado: Aguas medias.",
+  "itaipu": "Entran: 7.500 m3/s\nSalen: 8.000 m3/s\nEstado: Aguas medias bajas.",
+  "iguazu": "Caudal: 1.125 m3/s\nEstado: Aguas medias.",
+  "alto_uruguay": "Caudal: 2.418 m3/s\nEstado: Aguas medias."
+}

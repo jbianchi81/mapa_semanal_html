@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapa Interactivo de Caudales INA</title>
+    
+    <!-- Librerías de Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <style>
+        body, html { margin: 0; padding: 0; height: 100%; font-family: Arial, sans-serif; }
+        #mapa { width: 100vw; height: 100vh; }
+        
+        /* Estilos de los cuadros de texto */
+        .leaflet-popup-content-wrapper {
+            background: rgba(255, 255, 255, 0.95);
+            border: 2px solid #333;
+            border-radius: 4px;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.3);
+        }
+        .info-estacion { font-size: 14px; line-height: 1.4; color: #333; }
+        .info-estacion b { color: #004488; font-size: 15px; }
+        
+        /* Estilo de la fecha flotante */
+        .fecha-box {
+            position: absolute;
+            top: 20px;
+            left: 50px;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px 20px;
+            border: 2px solid #333;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 16px;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.3);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Contenedor del Mapa -->
+    <div id="mapa"></div>
+
+    <script>
+        // 1. Inicializar el mapa centrado en la Cuenca del Plata
+        var map = L.map('mapa').setView([-27.5, -56.5], 6);
+
+        // 2. Cargar el mapa base (OpenStreetMap)
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors',
+            maxZoom: 18
+        }).addTo(map);
+
+        // --- FUNCIÓN DE COLORES PARA LAS CUENCAS ---
+    function getColorCuenca(nombre) {
+            switch (nombre) {
+                case 'Parana': 
+                    return '#e6ccff';    // Violeta
+                case 'Paraguay': 
+                    return '#ffcce6';    // Rosa
+                case 'Uruguay': 
+                    return '#ccffcc';    // Verde
+                case 'Iguazu': 
+                    return '#cce6ff';    // Celeste
+                case 'Aportes Estuario Margen Izquierdo': 
+                    return '#ffebb3';    // Naranja
+                case 'Alto Paraná': 
+                    return '#d5e8d4';    // Verde grisáceo
+                case 'Paraná en Territorio Argentino': 
+                    return '#fff2cc';    // Amarillo
+                case 'Aportes Paraná Margen Derecha': 
+                    return '#f8cecc';    // Coral
+                case 'Paraná Tramo Argentino - Paraguayo': 
+                    return '#dae8fc';    // Azul
+                default: 
+                    return '#cccccc';    // Gris por defecto para cuencas sin nombre
+            }
+        }
+
+        // 3. Cargar el GeoJSON de las Cuencas
+        fetch('geojson/ccas.geojson')
+            .then(response => response.json())
+            .then(data => {
+                L.geoJSON(data, {
+                    style: function (feature) {
+                    let nombreCuenca = feature.properties.nombre; 
+
+                        return {
+                            color: "#555555", 
+                            weight: 1,        
+                            fillColor: getColorCuenca(nombreCuenca), 
+                            fillOpacity: 0.5
+                        };
+                    }
+                }).addTo(map);
+            })
+            .catch(err => console.error("Error cargando cuencas:", err));
+
+        // 4. Cargar el GeoJSON de los Ríos Principales
+        fetch('geojson/rios.geojson')
+            .then(response => response.json())
+            .then(data => {
+                L.geoJSON(data, {
+                    style: function (feature) {
+                        return {
+                            color: "#0033cc", 
+                            weight: 2,        
+                            opacity: 0.8
+                        };
+                    }
+                }).addTo(map);
+            })
+            .catch(err => console.error("Error cargando ríos:", err));
+
+        // 5. Coordenadas
+        const coordenadas = {
+            "paraguay": [-25.3249, -57.6719],      // Asuncion
+            "corrientes": [-27.4667, -58.8333],    // Corrientes
+            "yacyreta": [-27.4833, -56.7333],      // Yacyretá
+            "salto_grande": [-31.2667, -57.9333],  // Represa Salto Grande
+            "itaipu": [-25.4000, -54.5833],        // Represa Itaipú
+            "iguazu": [-25.6069, -53.7977],        // Andresito
+            "alto_uruguay": [-27.2833, -54.2000]   // El Soberbio
+        };
+
+        // 6. Cargar los datos dinámicos desde el JSON
+        fetch('json/datos_mapa_semanal.json')
+            .then(response => response.json())
+            .then(datosSemana => {
+                
+                if(datosSemana.fecha) {
+                    let fechaDiv = document.createElement('div');
+                    fechaDiv.className = 'fecha-box';
+                    fechaDiv.innerHTML = datosSemana.fecha;
+                    document.body.appendChild(fechaDiv);
+                }
+
+                // Generar los marcadores
+                for (const [clave, coord] of Object.entries(coordenadas)) {
+                    if (datosSemana[clave]) {
+                        let textoHTML = datosSemana[clave].replace(/\n/g, '<br>');
+                        let titulo = clave.replace("_", " ").toUpperCase();
+                        
+                        let contenidoPopup = `
+                            <div class="info-estacion">
+                                <b>${titulo}</b><br>${textoHTML}
+                            </div>
+                        `;
+
+                        L.marker(coord).addTo(map).bindPopup(contenidoPopup);
+                    }
+                }
+            })
+            .catch(err => console.error("Error cargando el JSON de datos:", err));
+    </script>
+</body>
+</html>
+
